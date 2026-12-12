@@ -42,7 +42,8 @@ Think of the system as a clean relay from the person at the desk to the model an
 3. handle() acts as the central coordinator that handles request flow, guardrails and turning results ot failures into a clear response.
 4. The agent and its tools reason over context and call scoped tools rather than guessing from the memory.
 
-2.
+2. Module 2:
+The chat UI captures the user's message and renders the reply alongside run telemetry, while the web server routes requests cleanly into the application layer without burying model logic in HTTP handlers/ From there, handle() coordinates flow, guardrails, and clean error formatting so the agent and its tools can reason over context and call scoped tools instead of relying on raw memory. In the sample FinnacleDesk run visible on screen, that relay completed in 4 steps over 1.9s.
 
 3.
 
@@ -58,7 +59,8 @@ Only what is needed for the task:
 - Keys stay in .env
 - Never trust identitry from the chat message
 
-6. 
+6. Module 2:
+I kept data strictly scoped to what each task needs by working only with synthetic desk records rather than personal or sensitive customer data. API keys stay isolated in .env, and identity is never inferred from free-text chat messages. 
 
 7. Module 1:
 Cost and speed depend on both how many model calls a turn takes and how much context goes into them 
@@ -69,3 +71,7 @@ Cost and speed depend on both how many model calls a turn takes and how much con
 
 8. Module 1:
 The starter pack gave me the project skeleton, test harness, and scaffolding, while I built the core logic across each module—from retry and timing in call_gemini() to tool wiring, guardrails, and evals—marking milestones with Git tags ([your Git tags]). I worked step-by-step with Kiro using guide-history to track decisions and verify against tests, and I rejected [one Kiro suggestion you skipped] because [brief reason, e.g., it added extra complexity/logging not needed by the contract].
+
+Module 2:
+The starter pack provided the project skeleton, test harness and scaffolding, while I implemented the core logic across modules including retries and timing in call_gemini(), tool wiring, guardrails, and
+evaluations—marking progress with Git tags like v0.1. Working incrementally with Kiro alongside guide-history helped me track decisions and verify changes against tests, and I skipped a suggestion to add extra logging middleware because it introduced complexity that was not needed by the contract.
