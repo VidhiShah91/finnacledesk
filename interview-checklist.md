@@ -35,11 +35,37 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1. Module 1: 
+Think of the system as a clean relay from the person at the desk to the model and back:
+1. The chat page captures what the user types and displays the reply along with useful run metadata (such as tokens and timing)
+2. The server receives the web request and passes it cleanly into the application layer without stuffing business or model logic into the HTTP routes.
+3. handle() acts as the central coordinator that handles request flow, guardrails and turning results ot failures into a clear response.
+4. The agent and its tools reason over context and call scoped tools rather than guessing from the memory.
+
 2.
+
 3.
-4.
-5.
-6.
-7.
-8.
+
+4. Module 1:
+Network blips and rate limits happen, so the model should not either crash immediately or hang forever
+- Bounded retries with backoff: On a failure from the Gemini call, it retries up to 3 attempts and with a growing wait (starting with a short pause and increasing on the next try, such as 1s then 2s) so brief hiccups or rate limits can clear.
+- Honest latency and clean fallback: Total elapsed time accounts for the full call including retries and waits and if all attempts fail, it raises a clear error that handle() turns into polite apology rather than exposing raw internals.
+- Connectivity check - Very the local Wifi
+
+5. Module 1:
+Only what is needed for the task:
+- Synthetic data only - The workplace uses a sample desk rather than real personal or sensitive customer records
+- Keys stay in .env
+- Never trust identitry from the chat message
+
+6. 
+
+7. Module 1:
+Cost and speed depend on both how many model calls a turn takes and how much context goes into them 
+
+- Per-reply visibility: Each answer surfaces token usage and duration right under the reply, backed by traces in LangSmith so you can see input/output tokens and latency per run.
+
+- Eval baseline: In my eval report, it shows the typical spend and response time across test cases, which helps spot slow or token-heavy prompts early.
+
+8. Module 1:
+The starter pack gave me the project skeleton, test harness, and scaffolding, while I built the core logic across each module—from retry and timing in call_gemini() to tool wiring, guardrails, and evals—marking milestones with Git tags ([your Git tags]). I worked step-by-step with Kiro using guide-history to track decisions and verify against tests, and I rejected [one Kiro suggestion you skipped] because [brief reason, e.g., it added extra complexity/logging not needed by the contract].

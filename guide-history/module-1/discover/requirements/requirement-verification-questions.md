@@ -11,7 +11,7 @@ When Gemini fails, should we retry on **all** exceptions, or only specific ones 
 
 **Recommended:** A - The test uses a generic `RuntimeError`, and for a learning module, retrying all errors is simpler and safer. If the API key is wrong, we'll fail after 3 attempts anyway.
 
-[Answer]:
+[Answer]: A - The test uses a generic `RuntimeError`, and for a learning module, retrying all errors is simpler and safer. If the API key is wrong, we'll fail after 3 attempts anyway.
 
 ---
 
@@ -26,7 +26,7 @@ If the first call fails at 0.5s, we wait 1s, then the second call takes 0.6s and
 
 **Recommended:** A - Total elapsed time gives an honest picture of how long the user waited. The desk needs to know real latency, including retries.
 
-[Answer]:
+[Answer]: A - Total elapsed time gives an honest picture of how long the user waited. The desk needs to know real latency, including retries.
 
 ---
 
@@ -41,7 +41,7 @@ If Gemini returns a response object but `response.text` is empty or missing, wha
 
 **Recommended:** A - The docstring says `reply: the answer's text ("" if there is none)`, so an empty string is the documented behavior.
 
-[Answer]:
+[Answer]: A - The docstring says `reply: the answer's text ("" if there is none)`, so an empty string is the documented behavior.
 
 ---
 
@@ -56,7 +56,8 @@ How should we measure the duration?
 
 **Recommended:** A - `time.time()` is simple, well-understood, and sufficient for measuring API call latency. `perf_counter()` adds complexity without meaningful benefit here.
 
-[Answer]:
+[Answer]: A - `time.time()` is simple, well-understood, and sufficient for measuring API call latency. `perf_counter()` adds complexity without meaningful benefit here.
+
 
 ---
 
@@ -71,7 +72,8 @@ When all 3 retries fail, what message should `GeminiAPIError` contain?
 
 **Recommended:** A - The handler shows a friendly message to the user anyway. A simple, consistent error message is easier to test and log. Including the actual error could leak internal details.
 
-[Answer]:
+[Answer]: A - The handler shows a friendly message to the user anyway. A simple, consistent error message is easier to test and log. Including the actual error could leak internal details.
+
 
 ---
 
@@ -86,7 +88,7 @@ If `usage_metadata` is missing or incomplete on the response, what should we do?
 
 **Recommended:** A - The requirement says "never estimate or invent them." If we don't get real counts, something is wrong with the API response. Failing loudly is better than silently logging wrong costs.
 
-[Answer]:
+[Answer]: A - The requirement says "never estimate or invent them." If we don't get real counts, something is wrong with the API response. Failing loudly is better than silently logging wrong costs.
 
 ---
 
