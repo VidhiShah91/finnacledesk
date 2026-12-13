@@ -35,7 +35,8 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. Module 1: 
+1. 
+Module 1: 
 Think of the system as a clean relay from the person at the desk to the model and back:
 1. The chat page captures what the user types and displays the reply along with useful run metadata (such as tokens and timing)
 2. The server receives the web request and passes it cleanly into the application layer without stuffing business or model logic into the HTTP routes.
@@ -50,7 +51,8 @@ The message handling for the chat occurs through the UI and is sent to the serve
 
 
 
-2. Module 2:
+2. 
+Module 2:
 The chat UI captures the user's message and renders the reply alongside run telemetry, while the web server routes requests cleanly into the application layer without burying model logic in HTTP handlers/ From there, handle() coordinates flow, guardrails, and clean error formatting so the agent and its tools can reason over context and call scoped tools instead of relying on raw memory. In the sample FinnacleDesk run visible on screen, that relay completed in 4 steps over 1.9s.
 
 3. 
@@ -60,14 +62,20 @@ The claims tool in Module 3a does not accept an employee-ID as an input paramete
 Module 3b:
 In Module 3b, the agent is prevented from accessing claims made by other employees, such as when Rohan Gupta (E012) queries claims made by another employee ID, through the function guard.refusal_for() that is applied in handler.py prior to any use of AI. There is also a hard limit set to a maximum of four AI uses per turn.
 
+Module 4:
+The agent does not have the authority to make decisions about whether claims are approved or denied—this is done using deterministic Python in the function decide_claim (FIN-008 duplicate rejection, FIN-003 deadline rejection, AUTO-001 approval if all three checks are passed, and manager_review where the value of decided_by is an empty string when dealing with grades that are out-of-limit or empty ""). The script claim_decision.py collects all the data and runs the function decide_claim without making any LLM calls, database connections, or file access within the decision-making process.
 
-4. Module 1:
+
+
+4. 
+Module 1:
 Network blips and rate limits happen, so the model should not either crash immediately or hang forever
 - Bounded retries with backoff: On a failure from the Gemini call, it retries up to 3 attempts and with a growing wait (starting with a short pause and increasing on the next try, such as 1s then 2s) so brief hiccups or rate limits can clear.
 - Honest latency and clean fallback: Total elapsed time accounts for the full call including retries and waits and if all attempts fail, it raises a clear error that handle() turns into polite apology rather than exposing raw internals.
 - Connectivity check - Very the local Wifi
 
-5. Module 1:
+5. 
+Module 1:
 Only what is needed for the task:
 - Synthetic data only - The workplace uses a sample desk rather than real personal or sensitive customer records
 - Keys stay in .env
@@ -78,15 +86,20 @@ Module 3a:
 In Module 3a we only use synthetic desk data and the current user's scoped expense claims, with API keys tucked away in .env. The identity of the asker is never extracted from free-text chat messages; employee claim lookup is still tied to the active session identity rather than the user’s text.
 
 
-6. Module 2:
+6. 
+Module 2:
 I kept data strictly scoped to what each task needs by working only with synthetic desk records rather than personal or sensitive customer data. API keys stay isolated in .env, and identity is never inferred from free-text chat messages. 
 
 Module 3b:
 In Module 3b, the agent utilizes a bounded loop together with a call counter (with a limit of 4 AI calls) and structured tool schemas/JSON responses to ensure that tool calls and their results are in order and predictable. This helps avoid running into infinite loops in the model without overly complicating it.
 
+Module 4:
+In module 4, decide_claim uses a decision table (rules['meal_limit'] based on grade + rules['max_age_days']) to allow changing grade limits and age criteria without modifying rules code, and a set (earlier_set) of (normalize_vendor(c['vendor']), c['expense_date']) tuples to make FIN-008 duplication checks a single lookup (claim_key in earlier_set) after trimming and uppercasing using normalize_vendor. It also applies checks in a consistent order (FIN-008 -> FIN-003 -> FIN-001 -> AUTO-001 / manager_review) to ensure that an ambiguous or undefined limit (like undefined grade) resolves into manager_review.
 
 
-7. Module 1:
+
+7. 
+Module 1:
 Cost and speed depend on both how many model calls a turn takes and how much context goes into them 
 
 - Per-reply visibility: Each answer surfaces token usage and duration right under the reply, backed by traces in LangSmith so you can see input/output tokens and latency per run.
@@ -100,17 +113,23 @@ Module 3a: With the addition of get_my_expense_claims, the lookup of a claim inv
 Module 3b:
 Answering a question in Module 3b with a claim or a tool generally involves 2-3 AI calls, such as choosing the tool, interpreting its result, and composing the response, and is reflected in the per-reply count of steps/second (such as 5 STEPS · 1.7S on your desk). Additional calls by the model and more extended results by the tool mean more tokens and additional latency, hence the importance of staying concise.
 
+Module 4:
+Since the method decide_claim is executed as pure, deterministic Python code without any calls to models, reading files, or querying the database, the method itself costs ₹0 / $0 in LLM tokens and executes in less than 1 ms ([add your ms/evaluation report measurement from Module 4 done check here]). Any cost or latency of more than one second in a turn with respect to the claim comes from the context in which the claim_decision.py file operates.
 
-8. Module 1:
+
+8. 
+Module 1:
 The starter pack gave me the project skeleton, test harness, and scaffolding, while I built the core logic across each module—from retry and timing in call_gemini() to tool wiring, guardrails, and evals—marking milestones with Git tags ([your Git tags]). I worked step-by-step with Kiro using guide-history to track decisions and verify against tests, and I rejected [one Kiro suggestion you skipped] because [brief reason, e.g., it added extra complexity/logging not needed by the contract].
 
 Module 2:
 The starter pack provided the project skeleton, test harness and scaffolding, while I implemented the core logic across modules including retries and timing in call_gemini(), tool wiring, guardrails, and
 evaluations—marking progress with Git tags like v0.1. Working incrementally with Kiro alongside guide-history helped me track decisions and verify changes against tests, and I skipped a suggestion to add extra logging middleware because it introduced complexity that was not needed by the contract.
 
-
 Module 3a:
 In Module 3a, I built the get_my_expense_claims MCP tool from the starter pack and linked to the flow. I tagged the milestone with module-3a Git tag and saved prior notes in guide-history. I worked with Kiro against the tests to verify the claims flow, and skipped putting in additional caching/wrapper helpers that weren't needed for the module-3a contract.
 
 Module 3b:
 In Module 3b, the work of connecting the guard and the agent was done by building on top of the starter pack to connect guard.refusal_for() and the agent cycle in handler.py, along with adding the module-3b Git tag to show reaching the milestone while storing my previous notes in guide-history. Going through tests step by step allowed me to validate refusals and tools responses.
+
+Module 4:
+In Module 4, claim_decision.py, the caller code that collects claim, rules, earlier_claims, and today is given, and I developed decide_claim, including normalize_vendor, earlier_set, the FIN-001, FIN-003, and FIN-008 conditions, and the decision / decided_by / checks result, using the Git commit [your-mod4-git-tag, for instance, mod-4-done]. Checking the guide-history and [your Kiro notes], I [make a recommendation that you did not follow—for example, retaining grade retrieval strictly such that missing/empty grades are directed to manager_review, rather than defaulting to an allowance, or retaining decide_claim pure, without any file/DB lookups]
