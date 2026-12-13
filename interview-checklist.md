@@ -42,10 +42,16 @@ Think of the system as a clean relay from the person at the desk to the model an
 3. handle() acts as the central coordinator that handles request flow, guardrails and turning results ot failures into a clear response.
 4. The agent and its tools reason over context and call scoped tools rather than guessing from the memory.
 
+Module 3a:
+Module 3a sends messages to the server and into handle() via the chat UI. This is a way to separate HTTP routing from application logic. It also hooks up to the MCP server to run tools like get_my_expense_claims. By offloading responsibility to the UI, server, handle(), and MCP tools, we get focused and testable boundaries without extra layers or services that we don't need.
+
 2. Module 2:
 The chat UI captures the user's message and renders the reply alongside run telemetry, while the web server routes requests cleanly into the application layer without burying model logic in HTTP handlers/ From there, handle() coordinates flow, guardrails, and clean error formatting so the agent and its tools can reason over context and call scoped tools instead of relying on raw memory. In the sample FinnacleDesk run visible on screen, that relay completed in 4 steps over 1.9s.
 
-3.
+3. 
+Module 3a:
+The claims tool in Module 3a does not accept an employee-ID as an input parameter, so it is impossible to request it to fetch claims of another employee. Instead the server passes the authenticated asker ID through `_meta` during the tool call so access is enforced in code rather than trusted from model-specific arguments.
+
 
 4. Module 1:
 Network blips and rate limits happen, so the model should not either crash immediately or hang forever
@@ -59,6 +65,11 @@ Only what is needed for the task:
 - Keys stay in .env
 - Never trust identitry from the chat message
 
+
+Module 3a:
+In Module 3a we only use synthetic desk data and the current user's scoped expense claims, with API keys tucked away in .env. The identity of the asker is never extracted from free-text chat messages; employee claim lookup is still tied to the active session identity rather than the user’s text.
+
+
 6. Module 2:
 I kept data strictly scoped to what each task needs by working only with synthetic desk records rather than personal or sensitive customer data. API keys stay isolated in .env, and identity is never inferred from free-text chat messages. 
 
@@ -69,9 +80,18 @@ Cost and speed depend on both how many model calls a turn takes and how much con
 
 - Eval baseline: In my eval report, it shows the typical spend and response time across test cases, which helps spot slow or token-heavy prompts early.
 
+
+Module 3a:
+Module 3a: With the addition of get_my_expense_claims, the lookup of a claim involves an MCP tool call as well as the model turn, so latency and token spend reflects the tool round-trip and the context returned to the model. When you look at the per-reply run metadata and LangSmith traces you can see easily extra context or slower tool calls.
+
+
 8. Module 1:
 The starter pack gave me the project skeleton, test harness, and scaffolding, while I built the core logic across each module—from retry and timing in call_gemini() to tool wiring, guardrails, and evals—marking milestones with Git tags ([your Git tags]). I worked step-by-step with Kiro using guide-history to track decisions and verify against tests, and I rejected [one Kiro suggestion you skipped] because [brief reason, e.g., it added extra complexity/logging not needed by the contract].
 
 Module 2:
 The starter pack provided the project skeleton, test harness and scaffolding, while I implemented the core logic across modules including retries and timing in call_gemini(), tool wiring, guardrails, and
 evaluations—marking progress with Git tags like v0.1. Working incrementally with Kiro alongside guide-history helped me track decisions and verify changes against tests, and I skipped a suggestion to add extra logging middleware because it introduced complexity that was not needed by the contract.
+
+
+Module 3a:
+In Module 3a, I built the get_my_expense_claims MCP tool from the starter pack and linked to the flow. I tagged the milestone with module-3a Git tag and saved prior notes in guide-history. I worked with Kiro against the tests to verify the claims flow, and skipped putting in additional caching/wrapper helpers that weren't needed for the module-3a contract.
