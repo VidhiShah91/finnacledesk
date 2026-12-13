@@ -45,12 +45,20 @@ Think of the system as a clean relay from the person at the desk to the model an
 Module 3a:
 Module 3a sends messages to the server and into handle() via the chat UI. This is a way to separate HTTP routing from application logic. It also hooks up to the MCP server to run tools like get_my_expense_claims. By offloading responsibility to the UI, server, handle(), and MCP tools, we get focused and testable boundaries without extra layers or services that we don't need.
 
+Module 3b:
+The message handling for the chat occurs through the UI and is sent to the server and through handle(), where guard.refusal_for() is checked and then the agent along with its tools run on MCP (get_my_expense_claims and search_handbook). Separating the UI, server, handle(), guard, and agent allows their responsibilities to be easily identified and tested without having any unnecessary microservices or layers.
+
+
+
 2. Module 2:
 The chat UI captures the user's message and renders the reply alongside run telemetry, while the web server routes requests cleanly into the application layer without burying model logic in HTTP handlers/ From there, handle() coordinates flow, guardrails, and clean error formatting so the agent and its tools can reason over context and call scoped tools instead of relying on raw memory. In the sample FinnacleDesk run visible on screen, that relay completed in 4 steps over 1.9s.
 
 3. 
 Module 3a:
 The claims tool in Module 3a does not accept an employee-ID as an input parameter, so it is impossible to request it to fetch claims of another employee. Instead the server passes the authenticated asker ID through `_meta` during the tool call so access is enforced in code rather than trusted from model-specific arguments.
+
+Module 3b:
+In Module 3b, the agent is prevented from accessing claims made by other employees, such as when Rohan Gupta (E012) queries claims made by another employee ID, through the function guard.refusal_for() that is applied in handler.py prior to any use of AI. There is also a hard limit set to a maximum of four AI uses per turn.
 
 
 4. Module 1:
@@ -73,6 +81,11 @@ In Module 3a we only use synthetic desk data and the current user's scoped expen
 6. Module 2:
 I kept data strictly scoped to what each task needs by working only with synthetic desk records rather than personal or sensitive customer data. API keys stay isolated in .env, and identity is never inferred from free-text chat messages. 
 
+Module 3b:
+In Module 3b, the agent utilizes a bounded loop together with a call counter (with a limit of 4 AI calls) and structured tool schemas/JSON responses to ensure that tool calls and their results are in order and predictable. This helps avoid running into infinite loops in the model without overly complicating it.
+
+
+
 7. Module 1:
 Cost and speed depend on both how many model calls a turn takes and how much context goes into them 
 
@@ -83,6 +96,9 @@ Cost and speed depend on both how many model calls a turn takes and how much con
 
 Module 3a:
 Module 3a: With the addition of get_my_expense_claims, the lookup of a claim involves an MCP tool call as well as the model turn, so latency and token spend reflects the tool round-trip and the context returned to the model. When you look at the per-reply run metadata and LangSmith traces you can see easily extra context or slower tool calls.
+
+Module 3b:
+Answering a question in Module 3b with a claim or a tool generally involves 2-3 AI calls, such as choosing the tool, interpreting its result, and composing the response, and is reflected in the per-reply count of steps/second (such as 5 STEPS · 1.7S on your desk). Additional calls by the model and more extended results by the tool mean more tokens and additional latency, hence the importance of staying concise.
 
 
 8. Module 1:
@@ -95,3 +111,6 @@ evaluations—marking progress with Git tags like v0.1. Working incrementally wi
 
 Module 3a:
 In Module 3a, I built the get_my_expense_claims MCP tool from the starter pack and linked to the flow. I tagged the milestone with module-3a Git tag and saved prior notes in guide-history. I worked with Kiro against the tests to verify the claims flow, and skipped putting in additional caching/wrapper helpers that weren't needed for the module-3a contract.
+
+Module 3b:
+In Module 3b, the work of connecting the guard and the agent was done by building on top of the starter pack to connect guard.refusal_for() and the agent cycle in handler.py, along with adding the module-3b Git tag to show reaching the milestone while storing my previous notes in guide-history. Going through tests step by step allowed me to validate refusals and tools responses.
