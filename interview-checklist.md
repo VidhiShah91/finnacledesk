@@ -49,11 +49,20 @@ Module 3a sends messages to the server and into handle() via the chat UI. This i
 Module 3b:
 The message handling for the chat occurs through the UI and is sent to the server and through handle(), where guard.refusal_for() is checked and then the agent along with its tools run on MCP (get_my_expense_claims and search_handbook). Separating the UI, server, handle(), guard, and agent allows their responsibilities to be easily identified and tested without having any unnecessary microservices or layers.
 
+Module 6:
+For Module 6, the separation of the chat UI, web server, handle() function, and the agent/MCP utilities is maintained clean, while the evals/scenarios.yaml file and evals/test_evals.py execute the same process in MODEL_MODE=replay mode without calling live Gemini API. Separation of concerns enables the .github/workflows/evals.yml to test the real flow on every commit without creating any microservices in CI.
+
+
 
 
 2. 
 Module 2:
 The chat UI captures the user's message and renders the reply alongside run telemetry, while the web server routes requests cleanly into the application layer without burying model logic in HTTP handlers/ From there, handle() coordinates flow, guardrails, and clean error formatting so the agent and its tools can reason over context and call scoped tools instead of relying on raw memory. In the sample FinnacleDesk run visible on screen, that relay completed in 4 steps over 1.9s.
+
+Module 6:
+Module 6 takes manual checks and makes them into evals in evals/scenarios.yaml, which include receipt-normal (with approved/AUTO-001 expected) and receipt-hidden-instruction (with manager_review expected), using MODEL_MODE=replay uv run pytest evals. These recorded evals produce results about task completion rate and hallucination rate in 14 total instances, while decreasing FIN-001 from 2500 to 100 in data/rule_card.csv leads to a failure of the GitHub eval job.
+
+
 
 3. 
 Module 3a:
@@ -122,6 +131,9 @@ Answering a question in Module 3b with a claim or a tool generally involves 2-3 
 Module 4:
 Since the method decide_claim is executed as pure, deterministic Python code without any calls to models, reading files, or querying the database, the method itself costs ₹0 / $0 in LLM tokens and executes in less than 1 ms ([add your ms/evaluation report measurement from Module 4 done check here]). Any cost or latency of more than one second in a turn with respect to the claim comes from the context in which the claim_decision.py file operates.
 
+Module 6:
+Since Module 6 evaluates evals/recordings/ in MODEL_MODE=replay, CI will replay recorded Gemini responses for free without any API cost or quota consumption on each run. The report generated from this module would show cost and latency data along with per-reply timing data so that you can identify costly and slow turns without spending every time.
+
 
 8. 
 Module 1:
@@ -142,3 +154,6 @@ In Module 4, claim_decision.py, the caller code that collects claim, rules, earl
 
 Module 5:
 Based on the Starter Kit for Module 5 (approvals.py, approval_pages.py and locked tests/test_module5.py), I developed the four functions in links.py (sign(), make_token(), check_token(), record_decision()). I tagged the milestone module-5 in Git, maintaining the old notes in guide-history. I did this working in small steps with Kiro and verifying using uv run pytest tests/test_module5.py and uv run check.py, and I refused to develop additional tests in tests/test_module5.py (or log statements in links.py).
+
+Module 6:
+Starting from the Module 6 starter (evals/, model_mode.py, and .github/workflows/evals.yml) while moving previous notes to guide-history/module-5, I have added receipt-normal and receipt-hidden-instruction scenarios to evals/scenarios.yaml and tagged the milestone module-6. Following the G.U.I.D.E. process step-by-step with Kiro and using checklists/module-6.md, I have restricted my edits only to evals/scenarios.yaml without adding any new Gemini answers in order to have deterministic and clean replay runs.
