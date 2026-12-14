@@ -65,6 +65,9 @@ In Module 3b, the agent is prevented from accessing claims made by other employe
 Module 4:
 The agent does not have the authority to make decisions about whether claims are approved or denied—this is done using deterministic Python in the function decide_claim (FIN-008 duplicate rejection, FIN-003 deadline rejection, AUTO-001 approval if all three checks are passed, and manager_review where the value of decided_by is an empty string when dealing with grades that are out-of-limit or empty ""). The script claim_decision.py collects all the data and runs the function decide_claim without making any LLM calls, database connections, or file access within the decision-making process.
 
+Module 5:
+In Module 5, however, it is impossible to either create or change any approval/rejection links as links.py uses HMAC-SHA256 to sign tokens with the secret key from data/approval.key and verifies them by comparing the signatures using hmac.compare_digest instead of == operator. Besides, the first decision is the only one that matters because record_decision() issues a single UPDATE that is protected by WHERE claim_id = ? AND status = 'manager_review' clause and returns row count.
+
 
 
 4. 
@@ -95,6 +98,9 @@ In Module 3b, the agent utilizes a bounded loop together with a call counter (wi
 
 Module 4:
 In module 4, decide_claim uses a decision table (rules['meal_limit'] based on grade + rules['max_age_days']) to allow changing grade limits and age criteria without modifying rules code, and a set (earlier_set) of (normalize_vendor(c['vendor']), c['expense_date']) tuples to make FIN-008 duplication checks a single lookup (claim_key in earlier_set) after trimming and uppercasing using normalize_vendor. It also applies checks in a consistent order (FIN-008 -> FIN-003 -> FIN-001 -> AUTO-001 / manager_review) to ensure that an ambiguous or undefined limit (like undefined grade) resolves into manager_review.
+
+Module 5:
+For Module 5, the program uses an HMAC-SHA256 signature of the dot-delimited token fields (claim_id, decision, and expiry), checked using hmac.compare_digest, which catches even a change to one character and prevents timing attacks that could reveal parts of the signature. In addition, it uses the one SQL UPDATE statement (WHERE claim_id = ? AND status = ‘manager_review’) in a condition.
 
 
 
@@ -133,3 +139,6 @@ In Module 3b, the work of connecting the guard and the agent was done by buildin
 
 Module 4:
 In Module 4, claim_decision.py, the caller code that collects claim, rules, earlier_claims, and today is given, and I developed decide_claim, including normalize_vendor, earlier_set, the FIN-001, FIN-003, and FIN-008 conditions, and the decision / decided_by / checks result, using the Git commit [your-mod4-git-tag, for instance, mod-4-done]. Checking the guide-history and [your Kiro notes], I [make a recommendation that you did not follow—for example, retaining grade retrieval strictly such that missing/empty grades are directed to manager_review, rather than defaulting to an allowance, or retaining decide_claim pure, without any file/DB lookups]
+
+Module 5:
+Based on the Starter Kit for Module 5 (approvals.py, approval_pages.py and locked tests/test_module5.py), I developed the four functions in links.py (sign(), make_token(), check_token(), record_decision()). I tagged the milestone module-5 in Git, maintaining the old notes in guide-history. I did this working in small steps with Kiro and verifying using uv run pytest tests/test_module5.py and uv run check.py, and I refused to develop additional tests in tests/test_module5.py (or log statements in links.py).
